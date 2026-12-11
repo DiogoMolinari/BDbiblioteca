@@ -21,7 +21,13 @@ create table Usuario
 	dataCadastro date not null default getdate(),
 
 	constraint uq_email unique (email)
+	constraint dominio_email check (email like '%5by5.com.br');
 );
+
+-- teste da checagem de domínio
+insert into Usuario(email)
+values('diogo@gmail.com');
+
 
 create table Emprestimo
 (
@@ -55,6 +61,7 @@ create table LivroAutor
 
 
 -- inserts manuais para abastecer as tabelas (gerei os dados na IA e fiz os inserts manualmente)
+-- usuarios criados de forma ficticia para nao ter vazamento de dados corporativos
 insert into Autor (nomeAutor)
 values
 ('Machado de Assis'),
@@ -83,16 +90,16 @@ values
 
 insert into Usuario (nomeCompleto, telefone, email)
 values
-('Ana Beatriz Silva', '11987654321', 'ana.silva@faculdade.edu.br'),
-('João Pedro Santos', '11976543210', 'joao.santos@faculdade.edu.br'),
-('Mariana Oliveira Costa', NULL, 'mariana.costa@faculdade.edu.br'),
-('Lucas Gabriel Souza', '11999887766', 'lucas.souza@faculdade.edu.br'),
-('Camila Rodrigues Lima', '11988776655', 'camila.lima@faculdade.edu.br'),
-('Rafael Almeida Ferreira', NULL, 'rafael.ferreira@faculdade.edu.br'),
-('Beatriz Martins Rocha', '11977665544', 'beatriz.rocha@faculdade.edu.br'),
-('Pedro Henrique Gomes', '11966554433', 'pedro.gomes@faculdade.edu.br'),
-('Isabela Fernandes Melo', NULL, 'isabela.melo@faculdade.edu.br'),
-('Gabriel Costa Ribeiro', '11955443322', 'gabriel.ribeiro@faculdade.edu.br');
+('Ana Beatriz Silva', '11987654321', 'ana.silva@@5by5.com.br'),
+('João Pedro Santos', '11976543210', 'joao.santos@@5by5.com.br'),
+('Mariana Oliveira Costa', NULL, 'mariana.costa@@5by5.com.br'),
+('Lucas Gabriel Souza', '11999887766', 'lucas.souza@@5by5.com.br'),
+('Camila Rodrigues Lima', '11988776655', 'camila.lima@@5by5.com.br'),
+('Rafael Almeida Ferreira', NULL, 'rafael.ferreira@@5by5.com.br'),
+('Beatriz Martins Rocha', '11977665544', 'beatriz.rocha@@5by5.com.br'),
+('Pedro Henrique Gomes', '11966554433', 'pedro.gomes@@5by5.com.br'),
+('Isabela Fernandes Melo', NULL, 'isabela.melo@@5by5.com.br'),
+('Gabriel Costa Ribeiro', '11955443322', 'gabriel.ribeiro@@5by5.com.br');
 
 insert into LivroAutor (ISBN, idAutor)
 values
