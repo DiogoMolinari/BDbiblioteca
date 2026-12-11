@@ -128,7 +128,7 @@ inner join Autor A
 
 
 
--- criacao das procedures
+-- criacao da procedure de emprestimo
 create procedure EmprestarLivro
 	@idUsuario int, 
 	@ISBN varchar(20)
@@ -198,7 +198,7 @@ exec EmprestarLivro 1, '9788535914849';
 select * from Emprestimo;
 
 
-
+-- criacao da procedure de devolução
 create procedure DevolverLivro
 	@idEmprestimo int
 
@@ -248,6 +248,7 @@ exec DevolverLivro 1;
 select * from Livro;
 
 
+-- criacao da procedure de atualizacao da situacao
 create procedure AtualizaSituacaoEmprestimo
 as
 begin
@@ -274,3 +275,47 @@ exec AtualizaSituacaoEmprestimo;
 select * from Emprestimo;
 
 exec DevolverLivro 2;
+
+
+-- criacao de uma procedure para exibir os atrasos de devolucao
+create procedure VisualizarAtrasados
+as 
+begin
+
+	print 'Emprestimos em atraso:'
+
+	select
+		U.nomeCompleto as Usuario,
+		L.titulo as Livro,
+		E.previsaoDevolucao as PrevisaoDevolucao,
+		E.situacao as Situacao
+	from Emprestimo E inner join Usuario U on E.idUsuario = U.idUsuario
+	inner join Livro L on E.ISBN = L.ISBN 
+	where E.situacao = 'atrasado';
+end;
+
+
+-- testes finais (populando as tabelas utilizando as procedures)
+exec EmprestarLivro 1, '9788535914849';
+exec EmprestarLivro 2, '9788532508692';
+exec EmprestarLivro 3, '9788535914849';
+exec EmprestarLivro 4, '9788576573008';
+exec EmprestarLivro 5, '9788520925688';
+exec EmprestarLivro 6, '9788525432599';
+exec EmprestarLivro 7, '9788532530793';
+exec EmprestarLivro 8, '9788533613379';
+exec EmprestarLivro 9, '9788535909557';
+exec EmprestarLivro 10, '9788539004110';
+
+
+exec DevolverLivro 3;
+exec DevolverLivro 4;
+exec DevolverLivro 7;
+exec DevolverLivro 8;
+exec DevolverLivro 9;
+
+update Emprestimo
+set previsaoDevolucao = '2026-12-05' -- pra forçar uma data atrasada
+where idEmprestimo = 6;
+exec AtualizaSituacaoEmprestimo;
+exec VisualizarAtrasados;
