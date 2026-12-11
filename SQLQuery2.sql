@@ -109,12 +109,161 @@ values
 
 
 -- consulta dos registros realizados acima
-SELECT
+select
     L.ISBN,
     L.titulo,
     A.nomeAutor
-FROM Livro L
-INNER JOIN LivroAutor LA
-    ON L.ISBN = LA.ISBN
-INNER JOIN Autor A
-    ON LA.idAutor = A.idAutor;
+from Livro L
+inner join LivroAutor LA
+    on L.ISBN = LA.ISBN
+inner join Autor A
+    on LA.idAutor = A.idAutor;
+
+
+
+-- criacao das procedures
+create procedure EmprestarLivro
+	@idUsuario int, 
+	@ISBN varchar(20)
+as
+begin
+
+	if not exists (               
+		select * from Usuario    
+		where idUsuario = @idUsuario
+	)
+	begin
+		print 'Este usuário não foi encontrado nos registros.';
+		return;
+	end;
+
+	if not exists (
+		select * from Livro 
+		where ISBN = @ISBN
+	)
+	begin
+	print 'Não temos este livro cadastrado na biblioteca.';
+	return;
+end;
+
+if not exists (
+	select * from Livro 
+	where ISBN = @ISBN
+	and qtdDisponivel > 0
+)
+begin
+	print 'Livro indisponível na biblioteca.';
+	return;
+end;
+
+if exists (
+	select * from Emprestimo
+	where idUsuario = @idUsuario
+	and situacao = 'atrasado'
+)
+begin
+	print 'Usuário não pode receber um novo livro pois possui um empréstimo atrasado.';
+	return;
+end;
+
+insert into Emprestimo
+(idUsuario, ISBN, dataEmprestimo, previsaoDevolucao, situacao)
+values
+( 
+	@idUsuario,
+	@ISBN,
+	getdate(),
+	dateadd(day, 7, getdate()), 
+	'ativo'
+);
+
+update Livro
+set qtdDisponivel = qtdDisponivel - 1 
+where ISBN = @ISBN;
+
+print 'Emprestimo concluído. Você deve devolver o livro no máximo em: '
++ convert(varchar(10), dateadd(day, 7, getdate()), 103); -- descobri essa forma para converter em data, que garante o formato brasileiro 
+                                                         -- cast aparentemente nao garante o formato de data brasileiro, por isso optei pelo convert e parametro 103.
+end;
+
+-- teste da procedure 
+exec EmprestarLivro 1, '9788535914849';
+select * from Emprestimo;
+
+
+
+create procedure DevolverLivro
+	@idEmprestimo int
+
+as
+begin
+
+	if not exists (
+		select * from Emprestimo
+		where idEmprestimo = @idEmprestimo
+	)
+	begin
+		print 'Este id de empréstimo não foi encontrado nos registros.';
+		return;
+	end;
+
+	if exists (
+		select * from Emprestimo
+		where idEmprestimo = @idEmprestimo
+		and situacao = 'devolvido'
+	)
+	begin
+		print 'Este livro já foi devolvido.';
+		return;
+	end;
+
+	update Emprestimo
+	set
+		dataRealDevolucao = getdate(),
+		situacao = 'devolvido'
+	where idEmprestimo = @idEmprestimo;
+	
+	update Livro
+	set qtdDisponivel = qtdDisponivel + 1
+	where ISBN = 
+	(
+		select ISBN from Emprestimo
+		where idEmprestimo = @idEmprestimo
+	);
+
+	print 'Devolução realizada com sucesso!';
+
+end;
+
+-- teste da procedure
+select * from Emprestimo;
+exec DevolverLivro 1;
+select * from Livro;
+
+
+create procedure AtualizaSituacaoEmprestimo
+as
+begin
+
+	update Emprestimo
+	set situacao = 'atrasado'
+	where situacao = 'ativo' and previsaoDevolucao < getdate();
+
+	select *
+	from Emprestimo
+	where situacao = 'atrasado';
+
+end;
+
+-- teste da procedure
+exec EmprestarLivro 1, '9788532508692';
+select * from Emprestimo;
+
+update Emprestimo
+set previsaoDevolucao = '2026-12-10'
+where idEmprestimo = 2;
+
+exec AtualizaSituacaoEmprestimo;
+select * from Emprestimo;
+
+exec DevolverLivro 2;
